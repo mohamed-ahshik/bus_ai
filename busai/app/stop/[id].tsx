@@ -655,7 +655,6 @@ export default function BusStopDetails() {
 
   const showSkeleton = arrivalsQuery.isLoading || staticServicesQuery.isLoading;
   const liveArrivalsFailed = arrivalsQuery.isError;
-  const hasStaticServices = Boolean(staticServices?.length);
   const bothQueriesSucceeded =
     arrivalsQuery.isSuccess && staticServicesQuery.isSuccess;
 
@@ -707,10 +706,10 @@ export default function BusStopDetails() {
       })
     : "—";
 
-  // Live arrivals failed but the static service list is still available: keep
-  // the rows and offer a retry banner above them instead of taking over.
+  // Live arrivals failed but rows are still renderable: keep them and offer a
+  // retry banner above the list instead of taking over.
   const partialArrivalsError =
-    liveArrivalsFailed && hasStaticServices ? (
+    liveArrivalsFailed && displayedServices.length > 0 ? (
       <InlineError
         message="Live arrivals unavailable"
         onRetry={() => void refetch()}
@@ -878,7 +877,7 @@ export default function BusStopDetails() {
       {/* Arrival list / grid */}
       {showSkeleton ? (
         <StopArrivalsSkeleton mode={viewMode} />
-      ) : liveArrivalsFailed && !hasStaticServices ? (
+      ) : liveArrivalsFailed && displayedServices.length === 0 ? (
         <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
           <InlineError
             message="Couldn't load bus arrivals"
