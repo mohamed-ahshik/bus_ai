@@ -1,5 +1,6 @@
 import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { ADMOB_TAB_SCROLL_EXTRA } from "../../lib/adMobConfig";
 import { Skeleton } from "./Skeleton";
 
 const ROW_COUNT = 6;
@@ -34,6 +35,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 40,
     paddingTop: 40,
+    paddingBottom: 120 + ADMOB_TAB_SCROLL_EXTRA,
   },
   row: {
     flexDirection: "row",

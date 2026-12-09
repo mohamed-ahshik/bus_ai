@@ -211,6 +211,10 @@ export default function RouteDetails() {
 
   const hasOpposite = oppositeStops.length > 0;
 
+  // A failed background refetch with cached route data must not take over the
+  // screen; the error card (and stats fallback) is only for an empty failure.
+  const routeLoadFailed = routeError && !routeData;
+
   useEffect(() => {
     dir1RowTopRef.current = new Array(stops.length);
   }, [serviceNo, stopCode, stops.length]);
@@ -506,7 +510,7 @@ export default function RouteDetails() {
             >
               {activeDirection === 1 ? "Remaining Stops" : "Total Stops"}
             </Text>
-            {routeError ? (
+            {routeLoadFailed ? (
               <Text style={{ fontSize: 13, fontWeight: "700", color: colors.primary }}>
                 —
               </Text>
@@ -524,7 +528,7 @@ export default function RouteDetails() {
       </View>
 
       {/* Route stops list */}
-      {routeError ? (
+      {routeLoadFailed ? (
         <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
           <InlineError
             message="Couldn't load this route"
