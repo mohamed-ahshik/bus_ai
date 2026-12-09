@@ -5,13 +5,7 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  ActivityIndicator,
-} from "react-native";
+import { View, Text, ScrollView, Pressable } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Iconify } from "react-native-iconify";
@@ -22,6 +16,9 @@ import { useBookmarks } from "../../lib/hooks/useBookmarks";
 import { safeRouterBack } from "../../lib/safeRouterBack";
 import { useAppTheme } from "../../lib/ThemeContext";
 import { ADMOB_TAB_SCROLL_EXTRA } from "../../lib/adMobConfig";
+import { Skeleton } from "../../components/skeletons/Skeleton";
+import { RouteStopsSkeleton } from "../../components/skeletons/RouteStopsSkeleton";
+import { InlineError } from "../../components/InlineError";
 
 /** Fallback row height for direction-2 scroll (nested card layout). */
 const EST_DIR2_ROW_PX = 58;
@@ -188,7 +185,12 @@ export default function RouteDetails() {
   const dir1ScrollRafRef = useRef<number | null>(null);
   const [dir1LineTick, setDir1LineTick] = useState(0);
 
-  const { data: routeData, isLoading } = useRouteData(serviceNo, stopCode);
+  const {
+    data: routeData,
+    isLoading,
+    isError: routeError,
+    refetch: refetchRoute,
+  } = useRouteData(serviceNo, stopCode);
   const { isBookmarked, toggleBookmark } = useBookmarks();
 
   const stops = routeData?.dir1 ?? [];
@@ -360,17 +362,21 @@ export default function RouteDetails() {
                 {serviceNo}
               </Text>
             </View>
-            <Text
-              style={{
-                fontSize: 10,
-                textTransform: "uppercase",
-                fontWeight: "700",
-                letterSpacing: 2,
-                color: colors.mutedFg,
-              }}
-            >
-              To {activeTerminal}
-            </Text>
+            {isLoading ? (
+              <Skeleton width={70} height={9} />
+            ) : (
+              <Text
+                style={{
+                  fontSize: 10,
+                  textTransform: "uppercase",
+                  fontWeight: "700",
+                  letterSpacing: 2,
+                  color: colors.mutedFg,
+                }}
+              >
+                To {activeTerminal}
+              </Text>
+            )}
           </View>
 
           <Pressable
@@ -500,22 +506,33 @@ export default function RouteDetails() {
             >
               {activeDirection === 1 ? "Remaining Stops" : "Total Stops"}
             </Text>
-            <Text style={{ fontSize: 13, fontWeight: "700", color: colors.primary }}>
-              {activeDirection === 1
-                ? `${stopsFromHere} to ${dir1Terminal}`
-                : `${oppositeStops.length} to ${dir2Terminal}`}
-            </Text>
+            {routeError ? (
+              <Text style={{ fontSize: 13, fontWeight: "700", color: colors.primary }}>
+                —
+              </Text>
+            ) : isLoading ? (
+              <Skeleton width={90} height={14} />
+            ) : (
+              <Text style={{ fontSize: 13, fontWeight: "700", color: colors.primary }}>
+                {activeDirection === 1
+                  ? `${stopsFromHere} to ${dir1Terminal}`
+                  : `${oppositeStops.length} to ${dir2Terminal}`}
+              </Text>
+            )}
           </View>
         </View>
       </View>
 
       {/* Route stops list */}
-      {isLoading ? (
-        <View
-          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
-        >
-          <ActivityIndicator color={colors.primary} size="large" />
+      {routeError ? (
+        <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
+          <InlineError
+            message="Couldn't load this route"
+            onRetry={() => void refetchRoute()}
+          />
         </View>
+      ) : isLoading ? (
+        <RouteStopsSkeleton />
       ) : activeDirection === 1 ? (
         /* ── Direction 1: full green route ── */
         <ScrollView
