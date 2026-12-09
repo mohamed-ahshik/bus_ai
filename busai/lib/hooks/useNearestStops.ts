@@ -101,7 +101,12 @@ export function useNearestStops() {
     );
   }, [location]);
 
-  const { data: stops, isLoading, refetch: refetchStops } = useQuery<BusStop[]>({
+  const {
+    data: stops,
+    isLoading,
+    isError,
+    refetch: refetchStops,
+  } = useQuery<BusStop[]>({
     queryKey: ["nearestStops", location?.latitude, location?.longitude],
     enabled: !!location && !isOutsideSingapore,
     queryFn: async () => {
@@ -160,6 +165,7 @@ export function useNearestStops() {
     permissionGranted,
     isOutsideSingapore,
     isLoading: !location || isLoading || isLocating,
+    isError,
     refetch,
   };
 }
