@@ -11,7 +11,7 @@ import MapView, { Marker, Polyline, Circle } from "react-native-maps";
 import type { ReactNode } from "react";
 import { SvgXml } from "react-native-svg";
 import { MAP_PROVIDER } from "../lib/mapConfig";
-import { DARK_MAP_STYLE } from "../lib/mapStyle";
+import { DARK_MAP_STYLE, LIGHT_MAP_STYLE } from "../lib/mapStyle";
 import { mapPinSvgXml } from "../lib/mapPinSvg";
 
 export type LatLng = { latitude: number; longitude: number };
@@ -115,7 +115,7 @@ const GoogleMap = forwardRef<GoogleMapImperativeHandle, Props>(function GoogleMa
       region={mapReady ? region : undefined}
       provider={MAP_PROVIDER}
       mapType="standard"
-      customMapStyle={dark ? DARK_MAP_STYLE : undefined}
+      customMapStyle={dark ? DARK_MAP_STYLE : LIGHT_MAP_STYLE}
       userInterfaceStyle={dark ? "dark" : "light"}
       showsUserLocation={showsUserLocation}
       showsMyLocationButton={showsMyLocationButton}
