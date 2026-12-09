@@ -44,18 +44,20 @@ export function BookmarksProvider({ children }: { children: React.ReactNode }) {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
-      if (raw) {
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((raw) => {
+        if (!raw) {
+          setBookmarks([]);
+          return;
+        }
         try {
           setBookmarks(JSON.parse(raw));
         } catch {
           setBookmarks([]);
         }
-      } else {
-        setBookmarks([]);
-      }
-      setLoaded(true);
-    });
+      })
+      .catch(() => setBookmarks([]))
+      .finally(() => setLoaded(true));
   }, []);
 
   const addBookmark = useCallback(
