@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import * as Location from "expo-location";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { BusStop } from "../types";
 import { getAllBusStops } from "../api/ltaBusStops";
 import { fetchNearbyBusStopsFromSupabase } from "../api/nearbyBusStopsSupabase";
@@ -145,10 +145,21 @@ export function useNearestStops() {
         .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0));
     },
     staleTime: 60000,
-    placeholderData: keepPreviousData,
   });
 
-  const list = stops ?? [];
+  const [lastStops, setLastStops] = useState<BusStop[]>([]);
+
+  useEffect(() => {
+    if (isOutsideSingapore) {
+      setLastStops([]);
+      return;
+    }
+    if (stops !== undefined) {
+      setLastStops(stops);
+    }
+  }, [stops, isOutsideSingapore]);
+
+  const list = isOutsideSingapore ? [] : (stops ?? lastStops);
   /** Nearest few for the scroll list + prefetch only (map uses full `stops`). */
   const nearestStops = useMemo(() => list.slice(0, 6), [list]);
 
