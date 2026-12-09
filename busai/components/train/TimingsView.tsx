@@ -1,11 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Iconify } from "react-native-iconify";
 import { useAppTheme } from "../../lib/ThemeContext";
@@ -26,6 +20,7 @@ import { LineBrowser } from "./LineBrowser";
 import { LineStrip } from "./LineStrip";
 import { StationSearch } from "./StationSearch";
 import { TimingCard } from "./TimingCard";
+import { TrainTimingsSkeleton } from "../skeletons/TrainTimingsSkeleton";
 
 const LAST_LINE_KEY = "trainDesignLastLine";
 
@@ -125,18 +120,7 @@ export function TimingsView({ refreshToken }: Props) {
     }
   };
 
-  if (networkQuery.isLoading) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.primary} />
-        <Text style={{ color: colors.mutedFg, fontSize: 12 }}>
-          Loading train network…
-        </Text>
-      </View>
-    );
-  }
-
-  if (networkQuery.isError || !network) {
+  if (networkQuery.isError) {
     return (
       <View style={styles.loading}>
         <Text style={{ color: colors.mutedFg, fontSize: 12 }}>
@@ -155,7 +139,7 @@ export function TimingsView({ refreshToken }: Props) {
 
   const searching = query.trim().length > 0;
   const showStale =
-    !searching && isSnapshotStale(network.snapshotAt);
+    !searching && network ? isSnapshotStale(network.snapshotAt) : false;
 
   return (
     <View style={{ alignSelf: "stretch" }}>
@@ -168,7 +152,9 @@ export function TimingsView({ refreshToken }: Props) {
       {searching ? (
         <View style={styles.results}>
           <Text style={[styles.label, { color: colors.mutedFg }]}>STATIONS</Text>
-          {searchResults.length === 0 ? (
+          {!network ? (
+            <TrainTimingsSkeleton variant="results" />
+          ) : searchResults.length === 0 ? (
             <Text style={{ color: colors.mutedFg, fontSize: 11.5 }}>
               No stations found.
             </Text>
@@ -230,7 +216,13 @@ export function TimingsView({ refreshToken }: Props) {
             onSelect={selectLine}
           />
 
-          {station && lineInfo ? (
+          {!network ? (
+            line ? (
+              <TrainTimingsSkeleton variant="strip" />
+            ) : (
+              <TrainTimingsSkeleton variant="empty" />
+            )
+          ) : station && lineInfo ? (
             <>
               <LineStrip
                 line={lineInfo}
@@ -247,9 +239,10 @@ export function TimingsView({ refreshToken }: Props) {
               />
 
               {timingsQuery.isLoading ? (
-                <View style={styles.timingState}>
-                  <ActivityIndicator color={colors.primary} size="small" />
-                </View>
+                <TrainTimingsSkeleton
+                  variant="timing"
+                  showAlsoAt={station.lines.length > 1}
+                />
               ) : timingsQuery.isError ? (
                 <View style={styles.timingState}>
                   <Text style={{ color: colors.mutedFg, fontSize: 11.5 }}>
@@ -321,7 +314,7 @@ export function TimingsView({ refreshToken }: Props) {
             </View>
           )}
 
-          {showStale && station && lineInfo ? (
+          {network && showStale && station && lineInfo ? (
             <Text style={[styles.stale, { color: colors.mutedFg }]}>
               Schedule snapshot from {formatSnapshotDate(network.snapshotAt)}
             </Text>
@@ -335,27 +328,31 @@ export function TimingsView({ refreshToken }: Props) {
         </>
       )}
 
-      <InterchangeSheet
-        visible={Boolean(sheetStation)}
-        station={sheetStation}
-        lines={TRAIN_LINES.map((lineMeta) => {
-          const lineData = network.lines.find(
-            (item) => item.code === lineMeta.code,
-          );
-          return lineData ?? {
-            code: lineMeta.code,
-            name: lineMeta.name,
-            stations: [],
-          };
-        })}
-        selectedLine={
-          sheetStation && lastUsedLine && sheetStation.lines.includes(lastUsedLine)
-            ? lastUsedLine
-            : line
-        }
-        onSelect={selectFromSheet}
-        onClose={() => setSheetStation(null)}
-      />
+      {network ? (
+        <InterchangeSheet
+          visible={Boolean(sheetStation)}
+          station={sheetStation}
+          lines={TRAIN_LINES.map((lineMeta) => {
+            const lineData = network.lines.find(
+              (item) => item.code === lineMeta.code,
+            );
+            return lineData ?? {
+              code: lineMeta.code,
+              name: lineMeta.name,
+              stations: [],
+            };
+          })}
+          selectedLine={
+            sheetStation &&
+            lastUsedLine &&
+            sheetStation.lines.includes(lastUsedLine)
+              ? lastUsedLine
+              : line
+          }
+          onSelect={selectFromSheet}
+          onClose={() => setSheetStation(null)}
+        />
+      ) : null}
     </View>
   );
 }

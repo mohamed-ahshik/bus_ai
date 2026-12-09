@@ -4,7 +4,6 @@ import {
   Text,
   FlatList,
   Pressable,
-  ActivityIndicator,
   RefreshControl,
   TextInput,
   Keyboard,
@@ -18,6 +17,9 @@ import GoogleMap, {
   type MapMarker,
   type Region,
 } from "../../components/GoogleMap";
+import { InlineError } from "../../components/InlineError";
+import { NearbyStopsSkeleton } from "../../components/skeletons/NearbyStopsSkeleton";
+import { Skeleton } from "../../components/skeletons/Skeleton";
 import { useNearestStops } from "../../lib/hooks/useNearestStops";
 import { usePrefetchNearby } from "../../lib/hooks/usePrefetchNearby";
 import type { BusStop } from "../../lib/types";
@@ -124,10 +126,11 @@ function BusStopRow({
 export default function NearestBusStops() {
   const insets = useSafeAreaInsets();
   const { colors, resolvedScheme } = useAppTheme();
-  const { stops, nearestStops, location, isOutsideSingapore, isLoading, refetch } =
+  const { stops, nearestStops, location, isOutsideSingapore, isLoading, isError, refetch } =
     useNearestStops();
   const mapRef = useRef<GoogleMapImperativeHandle>(null);
   usePrefetchNearby(nearestStops);
+  const showSkeleton = isLoading && nearestStops.length === 0;
 
   const mapMarkers = useMemo((): MapMarker[] => {
     return stops.slice(0, MAP_STOP_MARKER_LIMIT).map((stop) => ({
@@ -294,15 +297,24 @@ export default function NearestBusStops() {
         ) : (
           /* ── Normal header ── */
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Iconify icon="solar:map-point-linear" size={22} color={colors.mutedFg} />
-              <View>
-                <Text style={{ fontSize: 15, fontWeight: "700", lineHeight: 20, color: colors.fg }}>
-                  {locationAddress}
-                </Text>
-                <Text style={{ fontSize: 11, color: colors.mutedFg, fontWeight: "500" }}>
-                  {location?.country || "Singapore"}
-                </Text>
+              <View style={{ flex: 1 }}>
+                {showSkeleton ? (
+                  <View style={{ gap: 6 }}>
+                    <Skeleton width="60%" height={14} />
+                    <Skeleton width="30%" height={9} />
+                  </View>
+                ) : (
+                  <>
+                    <Text style={{ fontSize: 15, fontWeight: "700", lineHeight: 20, color: colors.fg }}>
+                      {locationAddress}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: colors.mutedFg, fontWeight: "500" }}>
+                      {location?.country || "Singapore"}
+                    </Text>
+                  </>
+                )}
               </View>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
@@ -481,12 +493,8 @@ export default function NearestBusStops() {
           overflow: "hidden",
         }}
       >
-        {isLoading ? (
-          <View
-            style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
-          >
-            <ActivityIndicator color={colors.primary} size="large" />
-          </View>
+        {showSkeleton ? (
+          <NearbyStopsSkeleton />
         ) : isOutsideSingapore ? (
           <View
             style={{
@@ -506,6 +514,10 @@ export default function NearestBusStops() {
             <Pressable onPress={handleRefresh} style={{ paddingVertical: 10, paddingHorizontal: 16 }}>
               <Text style={{ fontSize: 13, fontWeight: "700", color: colors.primary }}>Refresh location</Text>
             </Pressable>
+          </View>
+        ) : isError && nearestStops.length === 0 ? (
+          <View style={{ padding: 16 }}>
+            <InlineError message="Couldn't load nearby bus stops" onRetry={handleRefresh} />
           </View>
         ) : nearestStops.length === 0 ? (
           <View

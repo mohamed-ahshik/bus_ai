@@ -1,11 +1,5 @@
 import React, { useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  FlatList,
-  Pressable,
-  ActivityIndicator,
-} from "react-native";
+import { View, Text, FlatList, Pressable } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Iconify } from "react-native-iconify";
@@ -17,6 +11,8 @@ import { getServicesAtStop } from "../../lib/api/ltaBusRoutes";
 import { useAppTheme } from "../../lib/ThemeContext";
 import type { AppColors } from "../../lib/theme";
 import { ADMOB_TAB_SCROLL_EXTRA } from "../../lib/adMobConfig";
+import { BookmarksSkeleton } from "../../components/skeletons/BookmarksSkeleton";
+import { Skeleton } from "../../components/skeletons/Skeleton";
 
 type StopServiceGroup = {
   stopCode: string;
@@ -134,7 +130,7 @@ function BookmarkCard({
           (servicesLine !== undefined && servicesLine !== "") ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
               {fetchAllServicesLine && isLoading ? (
-                <ActivityIndicator size="small" color={colors.mutedFg} />
+                <Skeleton width={90} height={10} />
               ) : (
                 <Text
                   style={{ fontSize: 11, color: colors.fg, fontWeight: "700" }}
@@ -259,14 +255,6 @@ export default function BookmarksScreen() {
     });
   };
 
-  if (!loaded) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator color={colors.primary} size="large" />
-      </View>
-    );
-  }
-
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgSection }}>
       <View
@@ -312,7 +300,9 @@ export default function BookmarksScreen() {
         </Text>
       </View>
 
-      {bookmarks.length === 0 ? (
+      {!loaded ? (
+        <BookmarksSkeleton />
+      ) : bookmarks.length === 0 ? (
         <View
           style={{
             flex: 1,

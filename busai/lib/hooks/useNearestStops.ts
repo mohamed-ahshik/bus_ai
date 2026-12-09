@@ -101,7 +101,12 @@ export function useNearestStops() {
     );
   }, [location]);
 
-  const { data: stops, isLoading, refetch: refetchStops } = useQuery<BusStop[]>({
+  const {
+    data: stops,
+    isLoading,
+    isError,
+    refetch: refetchStops,
+  } = useQuery<BusStop[]>({
     queryKey: ["nearestStops", location?.latitude, location?.longitude],
     enabled: !!location && !isOutsideSingapore,
     queryFn: async () => {
@@ -142,7 +147,19 @@ export function useNearestStops() {
     staleTime: 60000,
   });
 
-  const list = stops ?? [];
+  const [lastStops, setLastStops] = useState<BusStop[]>([]);
+
+  useEffect(() => {
+    if (isOutsideSingapore) {
+      setLastStops([]);
+      return;
+    }
+    if (stops !== undefined) {
+      setLastStops(stops);
+    }
+  }, [stops, isOutsideSingapore]);
+
+  const list = isOutsideSingapore ? [] : (stops ?? lastStops);
   /** Nearest few for the scroll list + prefetch only (map uses full `stops`). */
   const nearestStops = useMemo(() => list.slice(0, 6), [list]);
 
@@ -160,6 +177,7 @@ export function useNearestStops() {
     permissionGranted,
     isOutsideSingapore,
     isLoading: !location || isLoading || isLocating,
+    isError,
     refetch,
   };
 }

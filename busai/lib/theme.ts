@@ -20,6 +20,10 @@ export type AppColors = {
   webChromeInner: string;
   /** Selected route / success tint background */
   tintBg: string;
+  /** Skeleton placeholder block */
+  skeletonBase: string;
+  /** Skeleton shimmer band highlight */
+  skeletonHighlight: string;
 };
 
 export const lightColors: AppColors = {
@@ -38,6 +42,8 @@ export const lightColors: AppColors = {
   webChromeOuter: "#e5e5e5",
   webChromeInner: "#ffffff",
   tintBg: "#f0fdf4",
+  skeletonBase: "#e9e9e9",
+  skeletonHighlight: "rgba(255,255,255,0.75)",
 };
 
 export const darkColors: AppColors = {
@@ -56,6 +62,8 @@ export const darkColors: AppColors = {
   webChromeOuter: "#0a0a0a",
   webChromeInner: "#121212",
   tintBg: "#1b2e1f",
+  skeletonBase: "#2c2c2c",
+  skeletonHighlight: "rgba(255,255,255,0.07)",
 };
 
 export function colorsForScheme(scheme: "light" | "dark"): AppColors {
