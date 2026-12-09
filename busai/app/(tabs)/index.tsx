@@ -515,7 +515,7 @@ export default function NearestBusStops() {
               <Text style={{ fontSize: 13, fontWeight: "700", color: colors.primary }}>Refresh location</Text>
             </Pressable>
           </View>
-        ) : isError ? (
+        ) : isError && nearestStops.length === 0 ? (
           <View style={{ padding: 16 }}>
             <InlineError message="Couldn't load nearby bus stops" onRetry={handleRefresh} />
           </View>
