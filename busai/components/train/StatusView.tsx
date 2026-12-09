@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Iconify } from "react-native-iconify";
 import {
   selectDisruptionAlerts,
@@ -16,6 +10,7 @@ import { formatTrainAlertLine } from "../../lib/api/ltaTrainServiceAlertsShared"
 import { useAppTheme } from "../../lib/ThemeContext";
 import { formatUpdatedAt } from "../../lib/train/format";
 import { TRAIN_LINES, type MrtLineInfo } from "../../lib/train/lines";
+import { TrainStatusSkeleton } from "../skeletons/TrainStatusSkeleton";
 
 const COLOR_DANGER = "#e53935";
 const COLOR_WARNING = "#f57c00";
@@ -40,6 +35,11 @@ function alertsForLine(
 export function StatusView({ query }: { query: AlertsQuery }) {
   const { colors } = useAppTheme();
   const { data, isPending, isError, error, refetch, dataUpdatedAt } = query;
+
+  if (isPending && !data) {
+    return <TrainStatusSkeleton />;
+  }
+
   const disruptionAlerts = data ? selectDisruptionAlerts(data) : [];
 
   const updatedLabel = dataUpdatedAt
@@ -48,19 +48,7 @@ export function StatusView({ query }: { query: AlertsQuery }) {
 
   return (
     <View>
-      {isPending && !data ? (
-        <View
-          style={[
-            styles.stateCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <ActivityIndicator color={colors.primary} size="small" />
-          <Text style={{ fontSize: 13, color: colors.mutedFg }}>
-            Checking train network status…
-          </Text>
-        </View>
-      ) : isError ? (
+      {isError ? (
         <View
           style={[
             styles.stateCard,
