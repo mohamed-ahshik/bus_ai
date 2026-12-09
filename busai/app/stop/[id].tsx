@@ -4,7 +4,6 @@ import {
   Text,
   FlatList,
   Pressable,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -30,6 +29,8 @@ import { useAppTheme } from "../../lib/ThemeContext";
 import { ADMOB_TAB_SCROLL_EXTRA } from "../../lib/adMobConfig";
 import type { AppColors } from "../../lib/theme";
 import { compareServiceNo } from "../../lib/bookmarkScope";
+import { StopArrivalsSkeleton } from "../../components/skeletons/StopArrivalsSkeleton";
+import { InlineError } from "../../components/InlineError";
 
 /** Wide enough for 44px digits + "min" + gaps + load pill (avoids pill overlapping MIN). */
 const ARRIVAL_STRIP_W = 104;
@@ -616,7 +617,8 @@ export default function BusStopDetails() {
     ? onlyServicesRaw.filter(Boolean).join(",")
     : (onlyServicesRaw ?? "");
 
-  const { data, isLoading, dataUpdatedAt, refetch } = useBusArrivals(stopCode);
+  const arrivalsQuery = useBusArrivals(stopCode);
+  const { data, dataUpdatedAt, refetch } = arrivalsQuery;
   const {
     isWholeStopBookmarked,
     isStopServiceBookmarked,
@@ -643,12 +645,19 @@ export default function BusStopDetails() {
     staleTime: Infinity,
   });
 
-  const { data: staticServices } = useQuery({
+  const staticServicesQuery = useQuery({
     queryKey: ["servicesAtStop", stopCode],
     queryFn: () => getServicesAtStop(stopCode),
     staleTime: 24 * 60 * 60 * 1000,
     enabled: !!stopCode,
   });
+  const staticServices = staticServicesQuery.data;
+
+  const showSkeleton = arrivalsQuery.isLoading || staticServicesQuery.isLoading;
+  const liveArrivalsFailed = arrivalsQuery.isError;
+  const hasStaticServices = Boolean(staticServices?.length);
+  const bothQueriesSucceeded =
+    arrivalsQuery.isSuccess && staticServicesQuery.isSuccess;
 
   const EMPTY_ARRIVAL: BusArrivalTime = {
     OriginCode: "", DestinationCode: "", EstimatedArrival: "",
@@ -697,6 +706,27 @@ export default function BusStopDetails() {
         hour12: false,
       })
     : "—";
+
+  // Live arrivals failed but the static service list is still available: keep
+  // the rows and offer a retry banner above them instead of taking over.
+  const partialArrivalsError =
+    liveArrivalsFailed && hasStaticServices ? (
+      <InlineError
+        message="Live arrivals unavailable"
+        onRetry={() => void refetch()}
+        compact
+      />
+    ) : null;
+
+  // "No bus services available" is only truthful when both queries succeeded.
+  const emptyServicesState = bothQueriesSucceeded ? (
+    <View style={{ padding: 32, alignItems: "center", gap: 8 }}>
+      <Iconify icon="solar:bus-broken" size={32} color={colors.mutedFg} />
+      <Text style={{ color: colors.mutedFg, fontSize: 14, fontWeight: "600" }}>
+        No bus services available
+      </Text>
+    </View>
+  ) : null;
 
   return (
     <KeyboardAvoidingView
@@ -846,9 +876,17 @@ export default function BusStopDetails() {
       </View>
 
       {/* Arrival list / grid */}
-      {isLoading ? (
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <ActivityIndicator color={colors.primary} size="large" />
+      {showSkeleton ? (
+        <StopArrivalsSkeleton mode={viewMode} />
+      ) : liveArrivalsFailed && !hasStaticServices ? (
+        <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
+          <InlineError
+            message="Couldn't load bus arrivals"
+            onRetry={() => {
+              void refetch();
+              void staticServicesQuery.refetch();
+            }}
+          />
         </View>
       ) : viewMode === "grid" ? (
         <FlatList
@@ -858,6 +896,7 @@ export default function BusStopDetails() {
           numColumns={2}
           columnWrapperStyle={{ gap: 12 }}
           contentContainerStyle={{ padding: 16, paddingBottom: 100 + ADMOB_TAB_SCROLL_EXTRA, gap: 12 }}
+          ListHeaderComponent={partialArrivalsError}
           renderItem={({ item }) => (
             <BusArrivalCard
               service={item}
@@ -887,14 +926,7 @@ export default function BusStopDetails() {
               }}
             />
           )}
-          ListEmptyComponent={
-            <View style={{ padding: 32, alignItems: "center", gap: 8 }}>
-              <Iconify icon="solar:bus-broken" size={32} color={colors.mutedFg} />
-              <Text style={{ color: colors.mutedFg, fontSize: 14, fontWeight: "600" }}>
-                No bus services available
-              </Text>
-            </View>
-          }
+          ListEmptyComponent={emptyServicesState}
         />
       ) : (
         <FlatList
@@ -902,6 +934,8 @@ export default function BusStopDetails() {
           data={displayedServices}
           keyExtractor={(item) => item.ServiceNo}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100 + ADMOB_TAB_SCROLL_EXTRA }}
+          ListHeaderComponent={partialArrivalsError}
+          ListHeaderComponentStyle={{ paddingVertical: 16 }}
           renderItem={({ item }) => (
             <BusArrivalRow
               service={item}
@@ -933,14 +967,7 @@ export default function BusStopDetails() {
               }}
             />
           )}
-          ListEmptyComponent={
-            <View style={{ padding: 32, alignItems: "center", gap: 8 }}>
-              <Iconify icon="solar:bus-broken" size={32} color={colors.mutedFg} />
-              <Text style={{ color: colors.mutedFg, fontSize: 14, fontWeight: "600" }}>
-                No bus services available
-              </Text>
-            </View>
-          }
+          ListEmptyComponent={emptyServicesState}
         />
       )}
     </KeyboardAvoidingView>
