@@ -1,10 +1,12 @@
-import React from "react";
-import { View, Pressable } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Platform, View, Pressable } from "react-native";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Iconify } from "react-native-iconify";
 import { useAppTheme } from "../lib/ThemeContext";
 import { ROOT_BANNER_STRIP_RESERVE_PX } from "../lib/adMobConfig";
+import { getTabPillMetrics } from "../lib/tabs/tabBarMetrics";
+import { useReducedMotion } from "../lib/hooks/useReducedMotion";
 
 const TABS = [
   {
@@ -29,9 +31,35 @@ const TABS = [
   },
 ];
 
-export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
+export function CustomTabBar({
+  state,
+  navigation,
+  descriptors,
+}: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
+
+  const [barWidth, setBarWidth] = useState(0);
+  const reduceMotion = useReducedMotion();
+  const indexValue = useRef(new Animated.Value(state.index)).current;
+  const pill = getTabPillMetrics(barWidth, 0);
+  const tabWidth = pill.width;
+
+  useEffect(() => {
+    if (barWidth <= 0) return;
+    if (reduceMotion) {
+      indexValue.stopAnimation();
+      indexValue.setValue(state.index);
+      return;
+    }
+    indexValue.stopAnimation();
+    Animated.timing(indexValue, {
+      toValue: state.index,
+      duration: 280,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: Platform.OS !== "web",
+    }).start();
+  }, [state.index, barWidth, reduceMotion, indexValue]);
 
   return (
     <View
@@ -63,7 +91,35 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
           borderWidth: 1,
           borderColor: colors.border,
         }}
+        onLayout={(event) => {
+          const next = event.nativeEvent.layout.width;
+          setBarWidth((previous) => (previous === next ? previous : next));
+        }}
       >
+        {barWidth > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 4,
+              bottom: 4,
+              left: pill.left,
+              width: pill.width,
+              borderRadius: 999,
+              backgroundColor: colors.primary,
+              zIndex: 0,
+              transform: [
+                {
+                  translateX: indexValue.interpolate({
+                    inputRange: [0, 1, 2, 3],
+                    outputRange: [0, tabWidth, tabWidth * 2, tabWidth * 3],
+                    extrapolate: "clamp",
+                  }),
+                },
+              ],
+            }}
+          />
+        ) : null}
         {TABS.map((tab, index) => {
           const isFocused = state.index === index;
           const route = state.routes[index];
@@ -83,11 +139,16 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
             <Pressable
               key={tab.name}
               onPress={onPress}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isFocused }}
+              accessibilityLabel={
+                descriptors[route.key]?.options.title ?? tab.name
+              }
               style={{
                 flex: 1,
                 height: "100%",
                 borderRadius: 999,
-                backgroundColor: isFocused ? colors.primary : "transparent",
+                zIndex: 1,
                 alignItems: "center",
                 justifyContent: "center",
               }}

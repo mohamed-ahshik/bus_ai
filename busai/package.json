@@ -12,7 +12,7 @@
   "jest": {
     "preset": "jest-expo",
     "testMatch": [
-      "**/lib/train/__tests__/**/*.test.ts"
+      "**/__tests__/**/*.test.ts"
     ]
   },
   "dependencies": {
