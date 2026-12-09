@@ -887,6 +887,16 @@ export default function BusStopDetails() {
             }}
           />
         </View>
+      ) : !bothQueriesSucceeded && displayedServices.length === 0 ? (
+        <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
+          <InlineError
+            message="Couldn't load bus services"
+            onRetry={() => {
+              void refetch();
+              void staticServicesQuery.refetch();
+            }}
+          />
+        </View>
       ) : viewMode === "grid" ? (
         <FlatList
           key="grid"

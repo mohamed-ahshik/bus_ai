@@ -42,6 +42,7 @@ const BookmarksContext = createContext<BookmarksContextValue | null>(null);
 export function BookmarksProvider({ children }: { children: React.ReactNode }) {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [hydrationFailed, setHydrationFailed] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
@@ -56,12 +57,16 @@ export function BookmarksProvider({ children }: { children: React.ReactNode }) {
           setBookmarks([]);
         }
       })
-      .catch(() => setBookmarks([]))
+      .catch(() => {
+        setBookmarks([]);
+        setHydrationFailed(true);
+      })
       .finally(() => setLoaded(true));
   }, []);
 
   const addBookmark = useCallback(
     (bm: Omit<Bookmark, "id" | "createdAt">) => {
+      if (!loaded || hydrationFailed) return;
       setBookmarks((prev) => {
         const newBm: Bookmark = {
           ...bm,
@@ -73,26 +78,34 @@ export function BookmarksProvider({ children }: { children: React.ReactNode }) {
         return updated;
       });
     },
-    []
+    [loaded, hydrationFailed]
   );
 
-  const removeBookmark = useCallback((id: string) => {
-    setBookmarks((prev) => {
-      const updated = prev.filter((b) => b.id !== id);
-      persist(updated);
-      return updated;
-    });
-  }, []);
+  const removeBookmark = useCallback(
+    (id: string) => {
+      if (!loaded || hydrationFailed) return;
+      setBookmarks((prev) => {
+        const updated = prev.filter((b) => b.id !== id);
+        persist(updated);
+        return updated;
+      });
+    },
+    [loaded, hydrationFailed]
+  );
 
-  const removeBookmarksByIds = useCallback((ids: string[]) => {
-    if (!ids.length) return;
-    const drop = new Set(ids);
-    setBookmarks((prev) => {
-      const updated = prev.filter((b) => !drop.has(b.id));
-      persist(updated);
-      return updated;
-    });
-  }, []);
+  const removeBookmarksByIds = useCallback(
+    (ids: string[]) => {
+      if (!loaded || hydrationFailed) return;
+      if (!ids.length) return;
+      const drop = new Set(ids);
+      setBookmarks((prev) => {
+        const updated = prev.filter((b) => !drop.has(b.id));
+        persist(updated);
+        return updated;
+      });
+    },
+    [loaded, hydrationFailed]
+  );
 
   const isBookmarked = useCallback(
     (stopCode: string, serviceNo?: string) => {
@@ -125,59 +138,67 @@ export function BookmarksProvider({ children }: { children: React.ReactNode }) {
     [bookmarks]
   );
 
-  const toggleBookmark = useCallback((bm: Omit<Bookmark, "id" | "createdAt">) => {
-    if (bm.type !== "service" || !bm.serviceNo) return;
-    const scope = scopeFromPayload(bm);
-    if (scope !== "route_service" && scope !== "stop_service") return;
+  const toggleBookmark = useCallback(
+    (bm: Omit<Bookmark, "id" | "createdAt">) => {
+      if (!loaded || hydrationFailed) return;
+      if (bm.type !== "service" || !bm.serviceNo) return;
+      const scope = scopeFromPayload(bm);
+      if (scope !== "route_service" && scope !== "stop_service") return;
 
-    setBookmarks((prev) => {
-      let next = [...prev];
-      if (scope === "stop_service") {
-        const existing = next.find((b) => matchesServiceBookmark(b, bm, "stop_service"));
-        if (!existing) {
-          next = next.filter((b) => !(b.stopCode === bm.stopCode && b.type === "stop"));
+      setBookmarks((prev) => {
+        let next = [...prev];
+        if (scope === "stop_service") {
+          const existing = next.find((b) => matchesServiceBookmark(b, bm, "stop_service"));
+          if (!existing) {
+            next = next.filter((b) => !(b.stopCode === bm.stopCode && b.type === "stop"));
+          }
         }
-      }
 
-      const hit = next.find((b) => matchesServiceBookmark(b, bm, scope));
-      let updated: Bookmark[];
-      if (hit) {
-        updated = next.filter((b) => b.id !== hit.id);
-      } else {
-        updated = [
-          ...next,
-          { ...bm, id: `bm_${Date.now()}`, createdAt: Date.now() },
-        ];
-      }
-      persist(updated);
-      return updated;
-    });
-  }, []);
-
-  const toggleWholeStopBookmark = useCallback((bm: Pick<Bookmark, "stopCode" | "stopName" | "roadName">) => {
-    setBookmarks((prev) => {
-      const whole = prev.find((b) => b.stopCode === bm.stopCode && b.type === "stop");
-      if (whole) {
-        const updated = prev.filter((b) => b.id !== whole.id);
+        const hit = next.find((b) => matchesServiceBookmark(b, bm, scope));
+        let updated: Bookmark[];
+        if (hit) {
+          updated = next.filter((b) => b.id !== hit.id);
+        } else {
+          updated = [
+            ...next,
+            { ...bm, id: `bm_${Date.now()}`, createdAt: Date.now() },
+          ];
+        }
         persist(updated);
         return updated;
-      }
-      const cleared = prev.filter(
-        (b) => !(b.stopCode === bm.stopCode && bookmarkScope(b) === "stop_service")
-      );
-      const newBm: Bookmark = {
-        id: `bm_${Date.now()}`,
-        createdAt: Date.now(),
-        type: "stop",
-        stopCode: bm.stopCode,
-        stopName: bm.stopName,
-        roadName: bm.roadName,
-      };
-      const updated = [...cleared, newBm];
-      persist(updated);
-      return updated;
-    });
-  }, []);
+      });
+    },
+    [loaded, hydrationFailed]
+  );
+
+  const toggleWholeStopBookmark = useCallback(
+    (bm: Pick<Bookmark, "stopCode" | "stopName" | "roadName">) => {
+      if (!loaded || hydrationFailed) return;
+      setBookmarks((prev) => {
+        const whole = prev.find((b) => b.stopCode === bm.stopCode && b.type === "stop");
+        if (whole) {
+          const updated = prev.filter((b) => b.id !== whole.id);
+          persist(updated);
+          return updated;
+        }
+        const cleared = prev.filter(
+          (b) => !(b.stopCode === bm.stopCode && bookmarkScope(b) === "stop_service")
+        );
+        const newBm: Bookmark = {
+          id: `bm_${Date.now()}`,
+          createdAt: Date.now(),
+          type: "stop",
+          stopCode: bm.stopCode,
+          stopName: bm.stopName,
+          roadName: bm.roadName,
+        };
+        const updated = [...cleared, newBm];
+        persist(updated);
+        return updated;
+      });
+    },
+    [loaded, hydrationFailed]
+  );
 
   const value: BookmarksContextValue = {
     bookmarks,
