@@ -31,7 +31,11 @@ const TABS = [
   },
 ];
 
-export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
+export function CustomTabBar({
+  state,
+  navigation,
+  descriptors,
+}: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
 
@@ -137,6 +141,9 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
               onPress={onPress}
               accessibilityRole="button"
               accessibilityState={{ selected: isFocused }}
+              accessibilityLabel={
+                descriptors[route.key]?.options.title ?? tab.name
+              }
               style={{
                 flex: 1,
                 height: "100%",
