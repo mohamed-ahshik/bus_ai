@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import * as Location from "expo-location";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import type { BusStop } from "../types";
 import { getAllBusStops } from "../api/ltaBusStops";
 import { fetchNearbyBusStopsFromSupabase } from "../api/nearbyBusStopsSupabase";
@@ -145,6 +145,7 @@ export function useNearestStops() {
         .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0));
     },
     staleTime: 60000,
+    placeholderData: keepPreviousData,
   });
 
   const list = stops ?? [];
