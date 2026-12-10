@@ -5,7 +5,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: "SG Bus Flow",
   slug: "busai",
   owner: "mohamed-ahshik",
-  version: "1.1.0",
+  version: "1.1.1",
   scheme: "busai",
   orientation: "portrait",
   icon: "./assets/icon.png",
@@ -24,7 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.mohamedahshik.sgbusflow",
-    versionCode: 13,
+    versionCode: 14,
     adaptiveIcon: {
       foregroundImage: "./assets/icon.png",
       backgroundColor: "#ffffff",
