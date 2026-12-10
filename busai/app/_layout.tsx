@@ -1,6 +1,11 @@
 import "../global.css";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Stack } from "expo-router";
+import {
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider as NavigationThemeProvider,
+} from "@react-navigation/native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
@@ -23,6 +28,28 @@ const queryClient = new QueryClient({
 function ThemedShell({ children }: { children: React.ReactNode }) {
   const { resolvedScheme, colors } = useAppTheme();
   const statusStyle = resolvedScheme === "dark" ? "light" : "dark";
+
+  const navigationTheme = useMemo(() => {
+    const base = resolvedScheme === "dark" ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        background: colors.bg,
+        card: colors.surface,
+        text: colors.fg,
+        border: colors.border,
+        primary: colors.primary,
+        notification: colors.primary,
+      },
+    };
+  }, [resolvedScheme, colors]);
+
+  const themedChildren = (
+    <NavigationThemeProvider value={navigationTheme}>
+      {children}
+    </NavigationThemeProvider>
+  );
 
   if (Platform.OS === "web") {
     return (
@@ -47,7 +74,7 @@ function ThemedShell({ children }: { children: React.ReactNode }) {
               shadowRadius: 24,
             }}
           >
-            {children}
+            {themedChildren}
           </View>
         </View>
       </>
@@ -57,7 +84,7 @@ function ThemedShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <StatusBar style={statusStyle} />
-      {children}
+      {themedChildren}
     </>
   );
 }
