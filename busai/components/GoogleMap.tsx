@@ -6,7 +6,7 @@ import React, {
   forwardRef,
   useImperativeHandle,
 } from "react";
-import type { ViewStyle } from "react-native";
+import { Platform, type ViewStyle } from "react-native";
 import MapView, { Marker, Polyline, Circle } from "react-native-maps";
 import type { ReactNode } from "react";
 import { SvgXml } from "react-native-svg";
@@ -109,6 +109,7 @@ const GoogleMap = forwardRef<GoogleMapImperativeHandle, Props>(function GoogleMa
 
   return (
     <MapView
+      key={Platform.OS === "android" ? (dark ? "dark" : "light") : "map"}
       ref={mapRef}
       style={style}
       initialRegion={region ?? initialRegion}
